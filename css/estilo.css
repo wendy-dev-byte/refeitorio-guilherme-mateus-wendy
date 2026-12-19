@@ -91,3 +91,26 @@ th { background: #f0f4f1; font-size: .8rem; text-transform: uppercase; color: va
 .aviso.erro { background: var(--vermelho); }
 .instalar { position: fixed; right: 16px; bottom: 16px; box-shadow: 0 4px 12px rgba(0,0,0,.2); }
 .carregando, .dica { color: var(--cinza); }
+
+/* Desafios: Restrições alimentares e Avaliação */
+.item-alerta {
+  background: #ffebee;
+  color: var(--vermelho);
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+.selo.perigo {
+  background: var(--vermelho);
+  color: #fff;
+}
+.form-avaliar {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.form-avaliar select, .form-avaliar input {
+  padding: 6px 8px;
+  font-size: .85rem;
+}

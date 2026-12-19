@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -14,6 +15,7 @@
 
   <link rel="stylesheet" href="css/estilo.css">
 </head>
+
 <body>
   <header class="topo">
     <div class="marca">
@@ -38,8 +40,8 @@
       <form id="form-matricula">
         <label for="matricula">Sua matrícula</label>
         <div class="linha">
-          <input id="matricula" inputmode="numeric" pattern="\d{10,12}" maxlength="12"
-                 placeholder="ex.: 2026101001" required>
+          <input id="matricula" inputmode="numeric" pattern="\d{10,12}" maxlength="12" placeholder="ex.: 2026101001"
+            required>
           <button type="submit">Entrar</button>
         </div>
       </form>
@@ -48,20 +50,48 @@
 
     <section id="tela-cardapio" class="tela ativa">
       <h2>Próximas refeições</h2>
-      <div id="lista-cardapios" class="grade"><p class="carregando">Carregando…</p></div>
+      <div id="lista-cardapios" class="grade">
+        <p class="carregando">Carregando…</p>
+      </div>
     </section>
 
     <section id="tela-reservas" class="tela">
       <h2>Minhas reservas</h2>
-      <div id="lista-reservas"><p class="dica">Informe sua matrícula acima.</p></div>
+      <div id="lista-reservas">
+        <p class="dica">Informe sua matrícula acima.</p>
+      </div>
     </section>
 
     <section id="tela-painel" class="tela">
       <h2>Painel da gestão</h2>
+      <div class="cartao" style="margin-bottom: 14px;">
+        <h3 style="margin-top:0; font-size:1rem;">📷 Baixa de refeição (QR Code / Cartão)</h3>
+        <form id="form-baixa" class="linha">
+          <select id="baixa-cardapio" required
+            style="padding:10px; border-radius:10px; border:1px solid #c9d1cb;"></select>
+          <input id="baixa-codigo" placeholder="Código (ex.: TB-0002) ou matrícula" required>
+          <button type="submit">Dar baixa</button>
+        </form>
+        <div style="margin-top:8px; display:flex; gap:8px; align-items:center;">
+          <button type="button" id="btn-ler-qr" class="secundario" style="font-size:.82rem; padding:6px 12px;">📸 Abrir
+            câmera QR</button>
+          <small class="dica">Funciona com câmera (em HTTPS/localhost) ou digitando o código do cartão.</small>
+        </div>
+        <video id="video-qr" hidden autoplay playsinline
+          style="width:100%; max-width:320px; border-radius:10px; margin-top:10px;"></video>
+      </div>
+
       <div class="tabela-wrap">
         <table>
           <thead>
-            <tr><th>Data</th><th>Refeição</th><th>Vagas</th><th>Reservadas</th><th>Consumidas</th><th>Canceladas</th></tr>
+            <tr>
+              <th>Data</th>
+              <th>Refeição</th>
+              <th>Vagas</th>
+              <th>Reservadas</th>
+              <th>Consumidas</th>
+              <th>Canceladas</th>
+            </tr>
           </thead>
           <tbody id="corpo-painel"></tbody>
         </table>
@@ -74,4 +104,5 @@
 
   <script src="js/app.js"></script>
 </body>
+
 </html>

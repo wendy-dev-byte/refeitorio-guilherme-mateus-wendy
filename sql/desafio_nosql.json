@@ -1,0 +1,15 @@
+{
+  "comparacao_relacional_vs_nosql": "No modelo relacional (MySQL), o cardápio exige 3 tabelas (cardapio, cardapio_alimento e alimento) para respeitar a 1FN e evitar repetição. No modelo orientado a documentos (MongoDB), o cardápio inteiro de um dia fica em um único documento JSON com os alimentos embutidos, tornando a leitura instantânea sem JOINs, mas exigindo atualização manual caso o nome ou alergênico de um alimento mude.",
+  "colecao": "cardapios",
+  "documento_exemplo": {
+    "_id": "2026-12-19_ALMOCO",
+    "data_refeicao": "2026-12-19",
+    "tipo": "ALMOCO",
+    "vagas": { "total": 300, "disponiveis": 298 },
+    "alimentos": [
+      { "nome": "Frango assado", "categoria": "PRATO_PRINCIPAL", "alergenos": ["NENHUM"] },
+      { "nome": "Peixe ao molho", "categoria": "PRATO_PRINCIPAL", "alergenos": ["LACTOSE"] },
+      { "nome": "Macarrão", "categoria": "ACOMPANHAMENTO", "alergenos": ["GLUTEN"] }
+    ]
+  }
+}

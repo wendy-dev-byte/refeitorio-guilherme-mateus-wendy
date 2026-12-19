@@ -7,8 +7,8 @@ declare(strict_types=1);
 
 const DB_HOST = '127.0.0.1';
 const DB_NOME = 'refeitorio_ifs';
-const DB_USER = 'root';
-const DB_PASS = '';
+const DB_USER = 'app_refeitorio';
+const DB_PASS = 'Refeitorio@2026';
 
 function conectar(): PDO
 {

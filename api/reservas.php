@@ -1,10 +1,4 @@
 <?php
-// =====================================================================
-// GET  /api/reservas.php?matricula=2026101001   -> reservas do aluno
-// POST /api/reservas.php  {"acao":"reservar","matricula":"...","id_cardapio":3}
-//                         {"acao":"cancelar","matricula":"...","id_cardapio":3}
-//                         {"acao":"consumir","matricula":"...","id_cardapio":3}
-// =====================================================================
 declare(strict_types=1);
 require __DIR__ . '/conexao.php';
 
@@ -16,12 +10,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if (!matriculaValida($matricula)) {
         responder(400, ['erro' => 'Matrícula inválida.']);
     }
-    // Prepared statement: o valor vai separado do SQL (evita SQL Injection)
     $stmt = $pdo->prepare(
         "SELECT r.id_reserva, r.status, r.criada_em,
-                ca.id_cardapio, ca.data_refeicao, ca.tipo
+                ca.id_cardapio, ca.data_refeicao, ca.tipo,
+                av.nota AS avaliacao_nota, av.comentario AS avaliacao_comentario
          FROM reserva r
-         JOIN cardapio ca ON ca.id_cardapio = r.id_cardapio
+         JOIN cardapio ca      ON ca.id_cardapio = r.id_cardapio
+         LEFT JOIN avaliacao av ON av.id_reserva  = r.id_reserva
          WHERE r.matricula = :m
          ORDER BY ca.data_refeicao DESC, ca.tipo"
     );
@@ -36,19 +31,28 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 $dados      = corpoJson();
 $acao       = $dados['acao'] ?? '';
-$matricula  = (string) ($dados['matricula'] ?? '');
+$matricula  = trim((string) ($dados['matricula'] ?? ''));
+$codigo     = trim((string) ($dados['codigo_cartao'] ?? ''));
 $idCardapio = (int) ($dados['id_cardapio'] ?? 0);
+
+// Se veio código do cartão (ex.: TB-0001 do QR Code), descobre a matrícula
+if ($acao === 'consumir' && $codigo !== '' && $matricula === '') {
+    $stmt = $pdo->prepare("SELECT matricula FROM cartao_refeitorio WHERE codigo = :cod");
+    $stmt->execute([':cod' => strtoupper($codigo)]);
+    $matricula = (string) ($stmt->fetchColumn() ?: '');
+    if ($matricula === '') {
+        responder(404, ['erro' => 'Cartão não encontrado no sistema.']);
+    }
+}
 
 if (!matriculaValida($matricula) || $idCardapio <= 0) {
     responder(400, ['erro' => 'Dados incompletos ou inválidos.']);
 }
 
 try {
-    // ===================== TRANSAÇÃO (ACID) =====================
     $pdo->beginTransaction();
 
     if ($acao === 'reservar') {
-        // 1) Ocupa uma vaga SOMENTE se ainda houver vaga
         $stmt = $pdo->prepare(
             "UPDATE cardapio SET vagas_disponiveis = vagas_disponiveis - 1
              WHERE id_cardapio = :c AND vagas_disponiveis > 0
@@ -60,7 +64,6 @@ try {
             responder(409, ['erro' => 'Refeição esgotada ou indisponível.']);
         }
 
-        // 2) Reativa uma reserva cancelada ou cria uma nova
         $stmt = $pdo->prepare(
             "INSERT INTO reserva (matricula, id_cardapio) VALUES (:m, :c)
              ON DUPLICATE KEY UPDATE
@@ -68,9 +71,8 @@ try {
         );
         $stmt->execute([':m' => $matricula, ':c' => $idCardapio]);
 
-        // rowCount: 1 = inseriu, 2 = reativou, 0 = já estava reservada
         if ($stmt->rowCount() === 0) {
-            $pdo->rollBack(); // devolve a vaga ocupada no passo 1
+            $pdo->rollBack();
             responder(409, ['erro' => 'Você já reservou esta refeição.']);
         }
         $pdo->commit();
@@ -86,25 +88,22 @@ try {
         $stmt->execute([':s' => $novo, ':m' => $matricula, ':c' => $idCardapio]);
         if ($stmt->rowCount() === 0) {
             $pdo->rollBack();
-            responder(404, ['erro' => 'Reserva ativa não encontrada.']);
+            responder(404, ['erro' => 'Reserva ativa não encontrada para este aluno/refeição.']);
         }
-        if ($acao === 'cancelar') { // devolve a vaga
+        if ($acao === 'cancelar') {
             $pdo->prepare("UPDATE cardapio SET vagas_disponiveis = vagas_disponiveis + 1
                            WHERE id_cardapio = :c")->execute([':c' => $idCardapio]);
         }
         $pdo->commit();
-        responder(200, ['mensagem' => $acao === 'cancelar' ? 'Reserva cancelada.' : 'Refeição registrada.']);
+        responder(200, ['mensagem' => $acao === 'cancelar' ? 'Reserva cancelada.' : 'Baixa registrada! Refeição consumida.']);
     }
 
     $pdo->rollBack();
     responder(400, ['erro' => 'Ação desconhecida.']);
 } catch (PDOException $e) {
-    if ($pdo->inTransaction()) {
-        $pdo->rollBack(); // qualquer erro desfaz TUDO (atomicidade)
-    }
-    // 23000 = violação de integridade (ex.: matrícula inexistente -> FK)
-    $codigo = $e->getCode() === '23000' ? 422 : 500;
-    responder($codigo, ['erro' => $codigo === 422
+    if ($pdo->inTransaction()) $pdo->rollBack();
+    $codigoErro = $e->getCode() === '23000' ? 422 : 500;
+    responder($codigoErro, ['erro' => $codigoErro === 422
         ? 'Matrícula não cadastrada no sistema.'
         : 'Erro interno no banco de dados.']);
 }
